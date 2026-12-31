@@ -1,4 +1,4 @@
-const CACHE = 'syntrak-mobile-v1';
+const CACHE = 'syntrak-mobile-v2';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './app.enc'];
 
 self.addEventListener('install', (e) => {
