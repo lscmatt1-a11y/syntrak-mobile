@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alpine Field Suite</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Syntrak">
+<meta name="theme-color" content="#f7f6f7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{color-scheme:light;--bg:#f7f6f7;--card:#fff;--ink:#131840;--muted:#5b6078;--line:rgba(19,24,64,.14);--accent:#2673f2}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.shell{min-height:100dvh;display:grid;place-items:center;padding:24px 16px}
+.box{width:min(390px,100%);background:var(--card);border:1px solid rgba(19,24,64,.08);border-radius:18px;padding:26px 22px;box-shadow:0 14px 40px rgba(19,24,64,.07)}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);background:#eef4ff;padding:3px 9px;border-radius:99px;margin-bottom:10px}
+h1{font-size:22px;line-height:1.2;font-weight:700;margin-bottom:6px}
+p.sub{font-size:13.5px;color:var(--muted);margin-bottom:18px}
+label.f{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:12px}
+label.f input{display:block;width:100%;margin-top:5px;padding:10px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px}
+label.f input:focus{outline:2px solid var(--accent);outline-offset:1px}
+label.rem{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:14px 0 16px;cursor:pointer}
+label.rem input{width:17px;height:17px;accent-color:var(--ink)}
+button{width:100%;padding:12px 16px;border:0;border-radius:11px;background:var(--ink);color:#fff;font:600 15px/1.2 inherit;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.status{margin-top:12px;font-size:13px;color:var(--muted);text-align:center;min-height:19px}
+.status.err{color:#b91c1c;font-weight:500}
+progress{width:100%;height:6px;margin-top:10px;accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <form class="box" id="unlockForm" autocomplete="off">
+    <span class="badge">Encrypted Workspace</span>
+    <h1>Unlock Mobile Dashboard</h1>
+    <p class="sub">This build is encrypted with AES-256-GCM. Answer once to unlock on your iPhone.</p>
+    <div id="fields">
+      <label class="f">Your university graduation year (4 digits)
+        <input type="text" inputmode="numeric" id="q1" placeholder="YYYY" required>
+      </label>
+      <label class="f">Your sister’s first name
+        <input type="text" id="q2" placeholder="First name" autocapitalize="none" autocorrect="off" required>
+      </label>
+      <label class="f">Shenzhen indoor ski centre (first word)
+        <input type="text" id="q3" placeholder="Venue name" autocapitalize="none" autocorrect="off" required>
+      </label>
+      <label class="rem"><input type="checkbox" id="keep" checked> Keep unlocked on this iPhone</label>
+      <button type="submit" id="btn">Unlock & Open</button>
+    </div>
+    <progress id="bar" max="1" value="0" hidden></progress>
+    <div class="status" id="st"></div>
+  </form>
+</div>
+<script>
+const DB_NAME = 'alpine-vault-key-v1', STORE = 'keys', KEY_ID = 'device-aes-key';
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+function openKeyDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function loadSavedKey() {
+  try {
+    const db = await openKeyDb();
+    return await new Promise((res) => {
+      const r = db.transaction(STORE, 'readonly').objectStore(STORE).get(KEY_ID);
+      r.onsuccess = () => res(r.result || null);
+      r.onerror = () => res(null);
+    });
+  } catch { return null; }
+}
+async function saveDeviceKey(cryptoKey) {
+  try {
+    const db = await openKeyDb();
+    await new Promise((res, rej) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).put(cryptoKey, KEY_ID);
+      tx.oncomplete = res;
+      tx.onerror = () => rej(tx.error);
+    });
+  } catch { /* ignore private mode */ }
+}
+async function clearDeviceKey() {
+  try {
+    const db = await openKeyDb();
+    db.transaction(STORE, 'readwrite').objectStore(STORE).delete(KEY_ID);
+  } catch {}
+}
+
+let cachedEnc = null;
+async function fetchEncrypted(onProg) {
+  if (cachedEnc) return cachedEnc;
+  const r = await fetch('./app.enc');
+  if (!r.ok) throw new Error(`Download failed (${r.status})`);
+  const total = +(r.headers.get('content-length') || 2900000);
+  const rd = r.body?.getReader();
+  if (!rd) { cachedEnc = new Uint8Array(await r.arrayBuffer()); return cachedEnc; }
+  const chunks = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    chunks.push(value);
+    got += value.length;
+    onProg?.(Math.min(0.95, got / total));
+  }
+  const out = new Uint8Array(got);
+  let off = 0;
+  for (const c of chunks) { out.set(c, off); off += c.length; }
+  cachedEnc = out;
+  return out;
+}
+
+function parseEnvelope(u8) {
+  const magic = String.fromCharCode(u8[0], u8[1], u8[2], u8[3]);
+  if (magic !== 'SM01') throw new Error('Invalid bundle header.');
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const iterations = dv.getUint32(4, false);
+  const salt = u8.subarray(8, 24);
+  const iv = u8.subarray(24, 36);
+  const body = u8.subarray(36);
+  return { iterations, salt, iv, body };
+}
+
+async function deriveAesKey(phrase, salt, iterations) {
+  const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(phrase), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false, // non-extractable CryptoKey!
+    ['decrypt']
+  );
+}
+
+async function gunzipBytes(u8) {
+  const ds = new DecompressionStream('gzip');
+  const stream = new Blob([u8]).stream().pipeThrough(ds);
+  return new Response(stream).text();
+}
+
+async function launchWithKey(aesKey, saveIt) {
+  const bar = document.getElementById('bar'), st = document.getElementById('st');
+  bar.hidden = false;
+  st.className = 'status';
+  st.textContent = 'Loading encrypted bundle…';
+  const raw = await fetchEncrypted((p) => { bar.value = p; });
+  const { iv, body } = parseEnvelope(raw);
+  st.textContent = 'Decrypting…';
+  const gzBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, body);
+  if (saveIt) await saveDeviceKey(aesKey);
+  bar.value = 1;
+  st.textContent = 'Starting…';
+  const html = await gunzipBytes(new Uint8Array(gzBuf));
+  document.open();
+  document.write(html);
+  document.close();
+}
+
+const cleanWord = (id) => document.getElementById(id).value.trim().toLowerCase().split(/\s+/)[0] || '';
+
+document.getElementById('unlockForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('btn'), st = document.getElementById('st');
+  btn.disabled = true;
+  st.className = 'status';
+  try {
+    st.textContent = 'Checking…';
+    const raw = await fetchEncrypted((p) => { const b = document.getElementById('bar'); b.hidden = false; b.value = p * 0.7; });
+    const { iterations, salt } = parseEnvelope(raw);
+    const phrase = `${cleanWord('q1')}:${cleanWord('q2')}:${cleanWord('q3')}`;
+    const key = await deriveAesKey(phrase, salt, iterations);
+    await launchWithKey(key, document.getElementById('keep').checked);
+  } catch (err) {
+    btn.disabled = false;
+    document.getElementById('bar').hidden = true;
+    st.className = 'status err';
+    st.textContent = err?.name === 'OperationError' ? 'Those answers did not match. Check spelling and try again.' : (err?.message || 'Unlock failed.');
+  }
+};
+
+// Auto-unlock if this iPhone already unlocked the current bundle
+(async () => {
+  if (location.search.includes('lock=1')) { await clearDeviceKey(); return; }
+  const saved = await loadSavedKey();
+  if (!saved) return;
+  document.getElementById('fields').hidden = true;
+  try {
+    await launchWithKey(saved, false);
+  } catch {
+    await clearDeviceKey();
+    document.getElementById('fields').hidden = false;
+    document.getElementById('bar').hidden = true;
+    document.getElementById('st').textContent = 'App updated. Please unlock once.';
+  }
+})();
+</script>
+</body>
+</html>
