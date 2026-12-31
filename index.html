@@ -2,42 +2,48 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Alpine Field Suite</title>
+<title>Syntrak</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Syntrak">
-<meta name="theme-color" content="#f7f6f7">
+<meta name="theme-color" content="#031844">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
-:root{color-scheme:light;--bg:#f7f6f7;--card:#fff;--ink:#131840;--muted:#5b6078;--line:rgba(19,24,64,.14);--accent:#2673f2}
+:root{color-scheme:dark;--bg:#031844;--card:#092154;--ink:#ffffff;--muted:#c1d7eb;--faint:#8fa3c8;--line:rgba(193,215,235,.22);--gold:#dab26f;--cobalt:#2c4286;--err:#f29aa6}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-.shell{min-height:100dvh;display:grid;place-items:center;padding:24px 16px}
-.box{width:min(390px,100%);background:var(--card);border:1px solid rgba(19,24,64,.08);border-radius:18px;padding:26px 22px;box-shadow:0 14px 40px rgba(19,24,64,.07)}
-.badge{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);background:#eef4ff;padding:3px 9px;border-radius:99px;margin-bottom:10px}
-h1{font-size:22px;line-height:1.2;font-weight:700;margin-bottom:6px}
+.shell{min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(circle at 50% 0%,#102b6a 0%,#031844 62%)}
+.box{width:min(392px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 22px;box-shadow:0 20px 50px rgba(0,0,0,.38)}
+.brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.mark{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);overflow:hidden;display:block}
+.badge{display:inline-block;font:600 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#031844;background:var(--gold);padding:5px 10px;border-radius:99px}
+h1{font-size:21px;line-height:1.2;font-weight:700;letter-spacing:.01em;text-transform:uppercase;margin-bottom:6px}
 p.sub{font-size:13.5px;color:var(--muted);margin-bottom:18px}
-label.f{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:12px}
-label.f input{display:block;width:100%;margin-top:5px;padding:10px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px}
-label.f input:focus{outline:2px solid var(--accent);outline-offset:1px}
-label.rem{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:14px 0 16px;cursor:pointer}
-label.rem input{width:17px;height:17px;accent-color:var(--ink)}
-button{width:100%;padding:12px 16px;border:0;border-radius:11px;background:var(--ink);color:#fff;font:600 15px/1.2 inherit;cursor:pointer}
+label.f{display:block;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--muted);margin-bottom:12px}
+label.f input{display:block;width:100%;margin-top:5px;padding:11px 12px;font-size:16px;font-family:inherit;color:var(--ink);background:#05163d;border:1px solid var(--line);border-radius:11px}
+label.f input::placeholder{color:var(--faint)}
+label.f input:focus{outline:2px solid var(--gold);outline-offset:1px}
+label.rem{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted);margin:14px 0 18px;cursor:pointer}
+label.rem input{width:18px;height:18px;accent-color:var(--gold)}
+button{width:100%;padding:13px 16px;border:0;border-radius:12px;background:var(--gold);color:#031844;font:700 15px/1.2 inherit;letter-spacing:.02em;text-transform:uppercase;cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
 .status{margin-top:12px;font-size:13px;color:var(--muted);text-align:center;min-height:19px}
-.status.err{color:#b91c1c;font-weight:500}
-progress{width:100%;height:6px;margin-top:10px;accent-color:var(--accent)}
+.status.err{color:var(--err);font-weight:500}
+progress{width:100%;height:6px;margin-top:10px;accent-color:var(--gold)}
 </style>
 </head>
 <body>
 <div class="shell">
   <form class="box" id="unlockForm" autocomplete="off">
-    <span class="badge">Encrypted Workspace</span>
-    <h1>Unlock Mobile Dashboard</h1>
-    <p class="sub">This build is encrypted with AES-256-GCM. Answer once to unlock on your iPhone.</p>
+    <div class="brand">
+      <img class="mark" src="apple-touch-icon.png" alt="Syntrak">
+      <span class="badge">AES-256-GCM</span>
+    </div>
+    <h1>Unlock Workspace</h1>
+    <p class="sub">Answer once to decrypt and cache this build on your iPhone.</p>
     <div id="fields">
       <label class="f">Your university graduation year (4 digits)
         <input type="text" inputmode="numeric" id="q1" placeholder="YYYY" required>
@@ -45,11 +51,11 @@ progress{width:100%;height:6px;margin-top:10px;accent-color:var(--accent)}
       <label class="f">Your sister’s first name
         <input type="text" id="q2" placeholder="First name" autocapitalize="none" autocorrect="off" required>
       </label>
-      <label class="f">Shenzhen indoor ski centre (first word)
+      <label class="f">Shenzhen indoor venue (first word)
         <input type="text" id="q3" placeholder="Venue name" autocapitalize="none" autocorrect="off" required>
       </label>
       <label class="rem"><input type="checkbox" id="keep" checked> Keep unlocked on this iPhone</label>
-      <button type="submit" id="btn">Unlock & Open</button>
+      <button type="submit" id="btn">Unlock &amp; Open</button>
     </div>
     <progress id="bar" max="1" value="0" hidden></progress>
     <div class="status" id="st"></div>
@@ -103,7 +109,7 @@ async function fetchEncrypted(onProg) {
   if (cachedEnc) return cachedEnc;
   const r = await fetch('./app.enc');
   if (!r.ok) throw new Error(`Download failed (${r.status})`);
-  const total = +(r.headers.get('content-length') || 2900000);
+  const total = +(r.headers.get('content-length') || 3400000);
   const rd = r.body?.getReader();
   if (!rd) { cachedEnc = new Uint8Array(await r.arrayBuffer()); return cachedEnc; }
   const chunks = [];
@@ -139,7 +145,7 @@ async function deriveAesKey(phrase, salt, iterations) {
     { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
     baseKey,
     { name: 'AES-GCM', length: 256 },
-    false, // non-extractable CryptoKey!
+    false,
     ['decrypt']
   );
 }
@@ -190,7 +196,6 @@ document.getElementById('unlockForm').onsubmit = async (e) => {
   }
 };
 
-// Auto-unlock if this iPhone already unlocked the current bundle
 (async () => {
   if (location.search.includes('lock=1')) { await clearDeviceKey(); return; }
   const saved = await loadSavedKey();
