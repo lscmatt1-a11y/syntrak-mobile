@@ -1,4 +1,4 @@
-const CACHE = 'syntrak-mobile-v2';
+const CACHE = 'syntrak-mobile-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './app.enc'];
 
 self.addEventListener('install', (e) => {
@@ -20,6 +20,6 @@ self.addEventListener('fetch', (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(e.request))
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });
