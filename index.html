@@ -110,7 +110,7 @@ async function clearDeviceKey() {
 let cachedEnc = null;
 async function fetchEncrypted(onProg) {
   if (cachedEnc) return cachedEnc;
-  const r = await fetch('./app.enc?v=4');
+  const r = await fetch('./app.enc?v=5');
   if (!r.ok) throw new Error(`Download failed (${r.status})`);
   const total = +(r.headers.get('content-length') || 3750000);
   const rd = r.body?.getReader();
